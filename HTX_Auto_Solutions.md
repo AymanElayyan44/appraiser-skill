@@ -2,7 +2,8 @@
 
 Collision repair, towing, and diagnostics — Houston, TX
 6631 Cherrytree St, Houston, TX 77092
-Operator: Adam · 281-758-9226 · service@htxautomotive.com
+Shop: (832) 770-1170 · service@htxautomotive.com
+Operator: Adam (cell) · 281-758-9226
 
 Entity name on all documents: "HTX Auto Solutions" (no hyphens, no LLC, no AME).
 Tow invoices are issued under **MoTow**, 3820 Pinemont Dr, Houston, TX 77091, not HTX.
