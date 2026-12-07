@@ -28,22 +28,25 @@ Services: collision estimating, supplement writing, shop management, Texas vehic
 
 These are the shop's posted/door rates — the negotiating starting point, not legal floors.
 
-### Total-Loss / Storage Invoice (standard lines)
+### Total-Loss / Storage Invoice (standard lines — matches WIP board)
 
 | Line | Rate | Tax |
 |---|---|---|
-| Lift Fee/Vehicle Parking & Handling | $110.00/day | Taxable |
-| Administrative Fee | $495.00 | Non-taxable |
-| Clean-Up Fee | $275.00 | Taxable |
-| Preservation Fee | $395.00 | Taxable |
-| Pre-scan | $375.00 | Non-taxable |
-| Vehicle Tow | $671.00 | Non-taxable |
-| Teardown – Exterior | $185.00/hr | Non-taxable |
-| Teardown – Structural | $185.00/hr | Non-taxable |
+| Tow | $734.50 | Non-taxable |
+| Preservation | $295.00 | Non-taxable |
+| Car Cover / Tarp | $175.00 | Taxable |
+| Pre-Scan | $185.00 | Non-taxable |
+| Tear-Down | $550.00 | Non-taxable |
+| Blueprint | $395.00 | Non-taxable |
+| Admin | $395.00 | Non-taxable |
+| Clean-Up | $200.00 | Non-taxable |
+| Lot Fee | $150.00 | Non-taxable |
+| Lift Fee / Vehicle Parking & Handling | $110.00/day | Taxable |
 
 - Sales tax 8.25% on taxable lines only.
-- The daily line is always "Lift Fee/Vehicle Parking & Handling" — never "Storage."
-- Use these unless told otherwise for a specific job.
+- Days are counted intake through through-date, both days included.
+- The daily line is always "Lift Fee / Vehicle Parking & Handling" — never "Storage."
+- The WIP board's Charges window is the source of truth for these lines. Use these unless told otherwise for a specific job.
 
 ---
 
