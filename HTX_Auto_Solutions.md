@@ -295,6 +295,8 @@ Log every call: caller name/company/callback, vehicle, what they want, what you 
 
 Live board: https://claude.ai/artifact/M6atqTAvTft5vTgpGfx18r
 
+Appraisal board (AME): https://claude.ai/artifact/BuQdpHK3TgGphvSv9McTp3 — one card per valuation file; status Received → Comps → Report Sent → Negotiating → Settled → Closed. Valuation work itself runs in a Claude chat ("value this vehicle").
+
 **Status flow:** Intake → Estimate → Supplement → Parts → Repair → Total Loss → Awaiting Pickup → Released
 
 **Fields tracked:** year/make/model, VIN, owner, carrier, claim #, adjuster, RO # (`RO-YYYYMMDD-###`), intake date, status, balance, P&H $/day, balance-through date, promised/pickup date, next action, notes.
