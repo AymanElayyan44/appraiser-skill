@@ -296,7 +296,7 @@ Live board: https://claude.ai/artifact/M6atqTAvTft5vTgpGfx18r
 
 **Status flow:** Intake → Estimate → Supplement → Parts → Repair → Total Loss → Awaiting Pickup → Released
 
-**Fields tracked:** year/make/model, VIN, owner, carrier, claim #, adjuster, RO # (`RO-YYYYMMDD-###`),  Claude chat link, intake date, status, balance, P&H $/day, balance-through date, promised/pickup date, next action, notes.
+**Fields tracked:** year/make/model, VIN, owner, carrier, claim #, adjuster, RO # (`RO-YYYYMMDD-###`), intake date, status, balance, P&H $/day, balance-through date, promised/pickup date, next action, notes.
 
 **Aging flags:** under 15 days (green) · 15–30 days (amber) · over 30 days (red)
 
