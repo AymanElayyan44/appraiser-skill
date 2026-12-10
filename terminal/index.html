@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HTX terminal</title>
+<meta name="claude:search" content="A shop operations terminal for a collision, towing and storage business. Staff track vehicles on the lot with days in storage, build storage and total-loss invoices with sales tax on taxable lines, log tow tickets, and keep a claim follow-up list. It looks like a red-banded work-order board, similar to a shop management system or dispatch board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain shop-floor work tool, no decoration, numbers first.
+   IDEA: a work-order board, the clipboard rack behind the service counter.
+   PICTURE: the live lot board / invoice itself, top of every tab.
+   COLOUR and TYPE: tow-truck red band, white work surface, black ink, safety-yellow flags; Barlow Condensed door lettering + Barlow.
+   LAYOUT: red header with tabs, full-width board, forms in one column, stacks under 600px. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f2ef,#141414);--card:light-dark(#fff,#1e1e1e);--ink:light-dark(#141414,#f1f0ec);--mute:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#dcdad4,#333);--red:#b3121f;--red2:light-dark(#b3121f,#e2434f);--flag:light-dark(#ffd23f,#e0b520);--ok:light-dark(#1f6f3a,#5fc27f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--red);color:#fff;padding:18px max(4vw,16px) 0}
+h1{font:700 clamp(32px,5vw,46px)/1.05 "Barlow Condensed",sans-serif;margin:0}
+.sub{opacity:.85;font-size:14px;margin:2px 0 12px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;color:#fff;text-decoration:none;font:600 18px "Barlow Condensed",sans-serif;padding:10px 18px;border-radius:8px 8px 0 0;opacity:.8}
+nav a.on{background:var(--bg);color:var(--ink);opacity:1}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
+main{padding:20px max(4vw,16px) 48px;max-width:1240px;margin:auto}
+section{display:none}section.on{display:block}
+h2{font:700 28px/1.1 "Barlow Condensed",sans-serif;margin:0 0 4px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin-bottom:14px}
+.stats{display:flex;flex-wrap:wrap;gap:8px 22px;color:var(--mute);font-size:14px}.stats b{color:var(--ink);font-size:20px;font-family:"Barlow Condensed";margin-right:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+table{width:100%;border-collapse:collapse;background:var(--card)}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 13px Barlow;color:var(--mute)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover{background:light-dark(#faf7ee,#262420)}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:13px;white-space:nowrap;border:1px solid var(--line)}
+.hot{background:var(--flag);color:#141414;border-color:transparent}.late{background:var(--red2);color:#fff;border-color:transparent}
+button,.btn{font:600 16px Barlow;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--red);color:#fff;border-color:var(--red)}button.del{color:var(--red2)}
+input,select,textarea{font:16px Barlow;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%}
+input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--red)}
+label{display:block;font-size:13px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 12px}
+.inv{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+.total{font:700 clamp(36px,6vw,56px)/1 "Barlow Condensed";margin:6px 0 10px;white-space:nowrap}
+.math{font-size:14px;color:var(--mute)}.math div{display:flex;justify-content:space-between;gap:8px;padding:3px 0}.math b{color:var(--ink);font-variant-numeric:tabular-nums}
+dialog{border:0;border-radius:12px;padding:0;width:min(720px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog form{padding:18px}.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+.sync{font-size:13px}
+pre{white-space:pre;overflow-x:auto;font:13px/1.4 ui-monospace,Menlo,monospace;background:var(--bg);padding:10px;border-radius:8px}
+.scroll{overflow-x:auto}
+@media(max-width:800px){.inv{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <h1>HTX terminal</h1>
+  <div class="sub">HTX Auto Solutions · 6631 Cherrytree St · <span id="today"></span> · <span class="sync" id="sync">Connecting…</span></div>
+  <nav id="nav"><a href="#lot">Lot board</a><a href="#invoice">Storage invoice</a><a href="#tows">Tow log</a><a href="#claims">Claim follow-up</a></nav>
+</header>
+<main>
+<section id="s-lot">
+  <div class="bar"><div><h2>Vehicles on the lot</h2><div class="stats" id="lotStats"></div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="lotQ" placeholder="Search VIN, claim, owner…" style="width:240px"><select id="lotF" style="width:auto"><option value="">On lot</option><option value="all">All incl. released</option></select><button class="pri" id="addV">Add vehicle</button></div></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Stock</th><th>Vehicle</th><th>Claim / carrier</th><th>Owner</th><th>In</th><th class="n">Days</th><th>Status</th><th>Spot</th></tr></thead><tbody id="lotRows"></tbody></table></div>
+</section>
+
+<section id="s-invoice">
+  <div class="bar"><div><h2>Storage / total-loss invoice</h2><div class="note">Standard HTX lines. 8.25% sales tax on taxable lines only. Uncheck a line to leave it off.</div></div></div>
+  <div class="inv">
+    <div class="card">
+      <div class="grid">
+        <div><label for="iV">Vehicle from lot</label><select id="iV"></select></div>
+        <div><label for="iNo">Invoice #</label><input id="iNo"></div>
+        <div><label for="iIn">In date</label><input type="date" id="iIn"></div>
+        <div><label for="iThru">Bill through</label><input type="date" id="iThru"></div>
+      </div>
+      <div class="note" id="dayMath"></div>
+      <div class="scroll" style="margin-top:12px"><table><thead><tr><th></th><th>Line</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Amount</th><th>Tax</th></tr></thead><tbody id="iLines"></tbody></table></div>
+    </div>
+    <div class="card">
+      <label>Invoice total</label><div class="total" id="iTot">$0.00</div>
+      <div class="math" id="iMath"></div>
+      <div class="acts"><button class="pri" id="iCopy">Copy invoice text</button><button id="iReset">Reset lines</button></div>
+      <div class="note" id="iMsg"></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-tows">
+  <div class="bar"><div><h2>Tow log</h2><div class="note">Tow tickets invoice under MoTow, 3820 Pinemont Dr, Houston, TX 77091.</div></div><button class="pri" id="addT">New tow ticket</button></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Ticket</th><th>Vehicle</th><th>From → to</th><th>Bill to</th><th class="n">Total</th><th>Status</th></tr></thead><tbody id="towRows"></tbody></table></div>
+</section>
+
+<section id="s-claims">
+  <div class="bar"><div><h2>Claim follow-up</h2><div class="stats" id="clStats"></div></div><div style="display:flex;gap:8px"><select id="clF" style="width:auto"><option value="">Open</option><option value="all">All</option></select><button class="pri" id="addC">Add claim</button></div></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Next due</th><th>Claim #</th><th>Carrier / adjuster</th><th>Vehicle</th><th>Last contact</th><th>Next action</th><th>Status</th></tr></thead><tbody id="clRows"></tbody></table></div>
+</section>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="dForm"><h2 id="dTitle"></h2><div class="grid" id="dFields"></div><div id="dExtra"></div><div class="acts"><button class="pri" value="save" id="dSave">Save</button><button value="cancel" formnovalidate>Cancel</button><span style="flex:1"></span><button class="del" value="delete" id="dDel" formnovalidate>Delete</button></div></form></dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$'+(Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pad=n=>String(n).padStart(2,'0');
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const parseD=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmtD=s=>{const d=parseD(s);return d?(d.getMonth()+1)+'/'+d.getDate()+'/'+String(d.getFullYear()).slice(2):''};
+const daysIncl=(a,b)=>{const x=parseD(a),y=parseD(b);if(!x||!y)return 0;return Math.max(0,Math.round((y-x)/864e5)+1)};
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+const TAX=0.0825;
+$('today').textContent=parseD(todayStr()).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+
+/* ---------- data: shared db when available, this-browser fallback ---------- */
+const COLS=['vehicles','tows','claims'];
+const data={vehicles:[],tows:[],claims:[]};
+let db=null,shared=false;
+const lsKey=c=>'htx-terminal-'+c;
+function loadLocal(){for(const c of COLS){try{data[c]=JSON.parse(localStorage.getItem(lsKey(c))||'[]')}catch(e){data[c]=[]}}}
+function saveLocal(c){try{localStorage.setItem(lsKey(c),JSON.stringify(data[c]))}catch(e){}}
+async function put(c,obj){
+  obj.updated=new Date().toISOString();
+  const i=data[c].findIndex(x=>x.id===obj.id);if(i<0)data[c].push(obj);else data[c][i]=obj;
+  if(shared){try{await db.collection(c).doc(obj.id).set(obj)}catch(e){flash('Save failed: '+(e.message||e))}}else saveLocal(c);
+  render();
+}
+async function del(c,id){
+  data[c]=data[c].filter(x=>x.id!==id);
+  if(shared){try{await db.collection(c).doc(id).delete()}catch(e){flash('Delete failed')}}else saveLocal(c);
+  render();
+}
+function flash(m){$('sync').textContent=m}
+loadLocal();
+(async()=>{
+  const t=setTimeout(()=>{if(!shared)flash('Saved on this device only')},10000);
+  try{db=await claude.use('db')}catch(e){db=null}
+  if(!db){clearTimeout(t);flash('Saved on this device only');return}
+  for(const c of COLS){
+    db.collection(c).onSnapshot(snap=>{
+      if(!shared){shared=true;clearTimeout(t);for(const k of COLS)data[k]=[]}
+      data[c]=snap.docs.map(d=>({...d.data(),id:d.id}));
+      flash('Shared with staff · live');
+      render();
+    },err=>{clearTimeout(t);flash('Shared data unavailable — saved on this device only')});
+  }
+})();
+
+/* ---------- dialog form builder ---------- */
+let dlgSave=null,dlgDel=null;
+function openDlg(title,fields,obj,onSave,onDel,extra){
+  $('dTitle').textContent=title;
+  $('dFields').innerHTML=fields.map(f=>{
+    const v=obj[f.k]??f.d??'';const id='f_'+f.k;
+    let inp;
+    if(f.opts)inp=`<select id="${id}">${f.opts.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
+    else if(f.t==='area')inp=`<textarea id="${id}" rows="2">${esc(v)}</textarea>`;
+    else inp=`<input id="${id}" type="${f.t||'text'}" value="${esc(v)}"${f.req?' required':''}${f.t==='number'?' step="0.01"':''}>`;
+    return `<div${f.wide?' style="grid-column:1/-1"':''}><label for="${id}">${esc(f.l)}</label>${inp}</div>`}).join('');
+  $('dExtra').innerHTML=extra||'';
+  $('dDel').style.display=onDel?'':'none';
+  dlgSave=()=>{const o={...obj};for(const f of fields){const el=$('f_'+f.k);o[f.k]=f.t==='number'?(el.value===''?'':Number(el.value)):el.value.trim()}return onSave(o)};
+  dlgDel=onDel;$('dlg').showModal();
+}
+$('dForm').addEventListener('submit',e=>{
+  const v=e.submitter?.value;
+  if(v==='save'){e.preventDefault();if(!$('dForm').reportValidity())return;if(dlgSave()!==false)$('dlg').close()}
+  else if(v==='delete'){e.preventDefault();if($('dDel').dataset.arm){delete $('dDel').dataset.arm;$('dDel').textContent='Delete';dlgDel&&dlgDel();$('dlg').close()}else{$('dDel').dataset.arm=1;$('dDel').textContent='Tap again to delete'}}
+});
+$('dlg').addEventListener('close',()=>{delete $('dDel').dataset.arm;$('dDel').textContent='Delete'});
+
+/* ---------- lot board ---------- */
+const VSTAT=['Estimate','Awaiting auth','In repair','Supplement','Total loss','Awaiting release','Ready for pickup','Released'];
+const vFields=[{k:'stock',l:'Stock / RO #'},{k:'year',l:'Year'},{k:'make',l:'Make',req:1},{k:'model',l:'Model'},{k:'color',l:'Color'},{k:'vin',l:'VIN'},{k:'plate',l:'Plate'},{k:'owner',l:'Owner'},{k:'ownerPhone',l:'Owner phone'},{k:'claim',l:'Claim #'},{k:'carrier',l:'Carrier'},{k:'inDate',l:'In date',t:'date',req:1},{k:'outDate',l:'Released date',t:'date'},{k:'status',l:'Status',opts:VSTAT},{k:'spot',l:'Lot spot'},{k:'notes',l:'Notes',t:'area',wide:1}];
+const vName=v=>[v.year,v.make,v.model].filter(Boolean).join(' ');
+const vDays=v=>daysIncl(v.inDate,v.outDate||todayStr());
+function editV(v){openDlg(v?'Edit vehicle':'Add vehicle',vFields,v||{id:uid(),inDate:todayStr(),status:'Estimate'},o=>{put('vehicles',o)},v?()=>del('vehicles',v.id):null,
+  v?`<div class="acts"><button type="button" id="toInv">Build storage invoice</button></div>`:'');
+  const b=$('toInv');if(b)b.onclick=()=>{$('dlg').close();invFor(v.id);location.hash='invoice'};}
+$('addV').onclick=()=>editV(null);
+$('lotQ').oninput=render;$('lotF').onchange=render;
+
+function renderLot(){
+  const q=$('lotQ').value.toLowerCase(),all=$('lotF').value==='all';
+  let list=data.vehicles.filter(v=>all||v.status!=='Released');
+  if(q)list=list.filter(v=>[v.stock,vName(v),v.vin,v.claim,v.carrier,v.owner,v.plate].join(' ').toLowerCase().includes(q));
+  list.sort((a,b)=>vDays(b)-vDays(a));
+  const onLot=data.vehicles.filter(v=>v.status!=='Released');
+  const tl=onLot.filter(v=>v.status==='Total loss'||v.status==='Awaiting release');
+  const accrue=tl.reduce((s,v)=>s+vDays(v)*110,0);
+  $('lotStats').innerHTML=`<span><b>${onLot.length}</b>on lot</span><span><b>${onLot.filter(v=>vDays(v)>30).length}</b>over 30 days</span><span><b>${tl.length}</b>total loss / awaiting release</span><span><b>${money(accrue)}</b>lift fee accrued on those (pre-tax)</span>`;
+  $('lotRows').innerHTML=list.length?list.map(v=>{const d=vDays(v);return `<tr class="click" data-id="${esc(v.id)}" tabindex="0"><td>${esc(v.stock)}</td><td><b>${esc(vName(v))}</b><br><small>${esc(v.color)} ${esc(v.vin?'· '+v.vin.slice(-8):'')}</small></td><td>${esc(v.claim)}<br><small>${esc(v.carrier)}</small></td><td>${esc(v.owner)}</td><td>${fmtD(v.inDate)}</td><td class="n"><span class="pill ${d>30?'late':d>14?'hot':''}">${d}</span></td><td>${esc(v.status)}</td><td>${esc(v.spot)}</td></tr>`}).join('')
+    :`<tr><td colspan="8" class="empty">${data.vehicles.length?'No match.':'No vehicles yet. Add the first one with “Add vehicle”.'}</td></tr>`;
+}
+const rowOpen=(tb,c,fn)=>{const h=e=>{const r=e.target.closest('tr[data-id]');if(!r||(e.type==='keydown'&&e.key!=='Enter'))return;const o=data[c].find(x=>x.id===r.dataset.id);if(o)fn(o)};$(tb).addEventListener('click',h);$(tb).addEventListener('keydown',h)};
+rowOpen('lotRows','vehicles',editV);
+
+/* ---------- storage / total-loss invoice ---------- */
+const STD=[{k:'lift',d:'Lift Fee/Vehicle Parking & Handling',r:110,u:'day',tx:1},{k:'admin',d:'Administrative Fee',r:495,tx:0},{k:'clean',d:'Clean-Up Fee',r:275,tx:1},{k:'pres',d:'Preservation Fee',r:395,tx:1},{k:'scan',d:'Pre-scan',r:375,tx:0},{k:'tow',d:'Vehicle Tow',r:671,tx:0},{k:'tdx',d:'Teardown – Exterior',r:185,u:'hr',tx:0,q:0},{k:'tds',d:'Teardown – Structural',r:185,u:'hr',tx:0,q:0}];
+let inv={vid:'',no:'',inDate:'',thru:todayStr(),lines:[]};
+const resetLines=()=>{inv.lines=STD.map(s=>({...s,on:s.q===0?false:true,q:s.k==='lift'?daysIncl(inv.inDate,inv.thru):(s.q??1)}))};
+try{const s=JSON.parse(localStorage.getItem('htx-terminal-invdraft')||'null');if(s&&s.lines)inv=s;else resetLines()}catch(e){resetLines()}
+function invFor(id){const v=data.vehicles.find(x=>x.id===id);if(!v)return;inv.vid=id;inv.inDate=v.inDate||'';inv.thru=v.outDate||todayStr();inv.no=(v.stock||'')+'-S';resetLines();renderInv()}
+$('iV').onchange=e=>{if(e.target.value)invFor(e.target.value);else{inv.vid='';renderInv()}};
+$('iNo').oninput=e=>{inv.no=e.target.value;saveInv()};
+const dateChg=()=>{inv.inDate=$('iIn').value;inv.thru=$('iThru').value;const l=inv.lines.find(x=>x.k==='lift');if(l)l.q=daysIncl(inv.inDate,inv.thru);renderInv()};
+$('iIn').onchange=dateChg;$('iThru').onchange=dateChg;
+$('iReset').onclick=()=>{resetLines();renderInv()};
+$('iLines').addEventListener('input',e=>{const t=e.target,i=+t.dataset.i,l=inv.lines[i];if(!l)return;if(t.dataset.f==='on')l.on=t.checked;else if(t.dataset.f==='tx')l.tx=t.checked?1:0;else l[t.dataset.f]=t.value===''?0:Number(t.value);renderInvTotals();saveInv()});
+function saveInv(){try{localStorage.setItem('htx-terminal-invdraft',JSON.stringify(inv))}catch(e){}}
+function calc(){let tx=0,nt=0;for(const l of inv.lines){if(!l.on)continue;const a=Math.round(l.q*l.r*100)/100;if(l.tx)tx+=a;else nt+=a}const tax=Math.round(tx*TAX*100)/100;return{tx,nt,tax,tot:tx+nt+tax}}
+function renderInvSel(){
+  const opts=data.vehicles.slice().sort((a,b)=>vName(a).localeCompare(vName(b)));
+  $('iV').innerHTML='<option value="">— Pick a vehicle —</option>'+opts.map(v=>`<option value="${esc(v.id)}"${v.id===inv.vid?' selected':''}>${esc((v.stock?v.stock+' · ':'')+vName(v)+(v.claim?' · '+v.claim:''))}</option>`).join('');
+}
+function renderInv(){
+  renderInvSel();
+  $('iNo').value=inv.no;$('iIn').value=inv.inDate;$('iThru').value=inv.thru;
+  const d=daysIncl(inv.inDate,inv.thru);
+  $('dayMath').textContent=inv.inDate?`${fmtD(inv.inDate)} through ${fmtD(inv.thru)} = ${d} day${d===1?'':'s'} (day of arrival counts as day 1). Edit the lift-fee qty to override.`:'Pick a vehicle or enter an in date.';
+  $('iLines').innerHTML=inv.lines.map((l,i)=>`<tr><td><input type="checkbox" data-i="${i}" data-f="on"${l.on?' checked':''} aria-label="Include ${esc(l.d)}"></td><td>${esc(l.d)}${l.u?` <small>/${l.u}</small>`:''}</td><td class="n"><input type="number" min="0" step="${l.u==='hr'?'0.1':'1'}" data-i="${i}" data-f="q" value="${l.q}" style="width:80px;text-align:right"></td><td class="n"><input type="number" min="0" step="0.01" data-i="${i}" data-f="r" value="${l.r}" style="width:96px;text-align:right"></td><td class="n" id="amt${i}"></td><td><input type="checkbox" data-i="${i}" data-f="tx"${l.tx?' checked':''} aria-label="Taxable"></td></tr>`).join('');
+  renderInvTotals();saveInv();
+}
+function renderInvTotals(){
+  inv.lines.forEach((l,i)=>{const c=$('amt'+i);if(c){c.textContent=l.on?money(l.q*l.r):'—'}});
+  const c=calc();$('iTot').textContent=money(c.tot);
+  $('iMath').innerHTML=`<div>Taxable subtotal<b>${money(c.tx)}</b></div><div>Sales tax 8.25% × ${money(c.tx)}<b>${money(c.tax)}</b></div><div>Non-taxable subtotal<b>${money(c.nt)}</b></div><div style="border-top:1px solid var(--line);padding-top:6px">Total ${money(c.tx)} + ${money(c.tax)} + ${money(c.nt)}<b>${money(c.tot)}</b></div>`;
+}
+const padR=(s,n)=>String(s).padEnd(n),padL=(s,n)=>String(s).padStart(n);
+function invText(){
+  const v=data.vehicles.find(x=>x.id===inv.vid)||{};const c=calc();
+  const L=['HTX Auto Solutions','6631 Cherrytree St, Houston, TX 77092','service@htxautomotive.com','','STORAGE / TOTAL-LOSS INVOICE',
+  'Invoice #: '+(inv.no||''),'Date: '+fmtD(todayStr()),'Claim #: '+(v.claim||''),'Carrier: '+(v.carrier||''),'Vehicle: '+vName(v),'VIN: '+(v.vin||''),'In date: '+fmtD(inv.inDate),'Billed through: '+fmtD(inv.thru),'',
+  padR('Description',40)+padL('Qty',7)+padL('Rate',11)+padL('Amount',12)+'  Tax','-'.repeat(75)];
+  for(const l of inv.lines)if(l.on)L.push(padR(l.d,40)+padL(l.q,7)+padL(money(l.r),11)+padL(money(l.q*l.r),12)+'  '+(l.tx?'T':'NT'));
+  L.push('-'.repeat(75),padR('Taxable subtotal',58)+padL(money(c.tx),12),padR('Sales tax 8.25%',58)+padL(money(c.tax),12),padR('Non-taxable subtotal',58)+padL(money(c.nt),12),padR('TOTAL DUE',58)+padL(money(c.tot),12));
+  return L.join('\n');
+}
+async function copyText(t,msgEl){try{await navigator.clipboard.writeText(t);msgEl.textContent='Copied. Paste into email or your invoice template.'}catch(e){msgEl.innerHTML='Copy was blocked here. Select and copy:<pre>'+esc(t)+'</pre>'}}
+$('iCopy').onclick=()=>copyText(invText(),$('iMsg'));
+
+/* ---------- tow log (MoTow) ---------- */
+const TSTAT=['Dispatched','Completed','Invoiced','Paid'];
+const tFields=[{k:'date',l:'Date',t:'date',req:1},{k:'ticket',l:'Ticket #'},{k:'driver',l:'Driver'},{k:'truck',l:'Truck'},{k:'type',l:'Tow type',opts:['Private / consent','Carrier assignment','Police (HCSO) rotation','Repo','Transfer']},{k:'vehicle',l:'Vehicle (yr make model)'},{k:'vin',l:'VIN'},{k:'plate',l:'Plate'},{k:'from',l:'Pickup location',wide:1},{k:'to',l:'Drop location',wide:1},{k:'miles',l:'Loaded miles',t:'number'},{k:'billTo',l:'Bill to'},{k:'claim',l:'Claim / PO #'},{k:'status',l:'Status',opts:TSTAT},{k:'notes',l:'Notes',t:'area',wide:1}];
+const towTot=t=>(t.charges||[]).reduce((s,c)=>s+(Number(c.a)||0)*(c.tx?1+TAX:1),0);
+function chargeRows(ch){return ch.map((c,i)=>`<tr><td><input data-c="${i}" data-f="d" value="${esc(c.d)}" placeholder="e.g. Hook-up"></td><td><input type="number" step="0.01" data-c="${i}" data-f="a" value="${esc(c.a)}" style="text-align:right"></td><td><input type="checkbox" data-c="${i}" data-f="tx"${c.tx?' checked':''} aria-label="Taxable"></td></tr>`).join('')}
+function editT(t){
+  const o=t?{...t,charges:(t.charges||[]).map(c=>({...c}))}:{id:uid(),date:todayStr(),status:'Dispatched',charges:[{d:'',a:'',tx:false}]};
+  const extra=`<h2 style="font-size:20px;margin-top:16px">Charges</h2><div class="note">Enter MoTow charges as billed. Check Tax only on lines that are taxable.</div><table><thead><tr><th>Description</th><th class="n">Amount</th><th>Tax</th></tr></thead><tbody id="tCh">${chargeRows(o.charges)}</tbody></table><div class="acts"><button type="button" id="tAdd">Add charge</button>${t?'<button type="button" id="tCopy">Copy MoTow invoice</button>':''}</div><div class="note" id="tMsg"></div>`;
+  openDlg(t?'Tow ticket':'New tow ticket',tFields,o,n=>{n.charges=o.charges.filter(c=>c.d||c.a);put('tows',n)},t?()=>del('tows',t.id):null,extra);
+  $('tCh').oninput=e=>{const x=e.target,c=o.charges[+x.dataset.c];if(!c)return;if(x.dataset.f==='tx')c.tx=x.checked;else c[x.dataset.f]=x.dataset.f==='a'?(x.value===''?'':Number(x.value)):x.value};
+  $('tAdd').onclick=()=>{o.charges.push({d:'',a:'',tx:false});$('tCh').innerHTML=chargeRows(o.charges)};
+  if(t)$('tCopy').onclick=()=>copyText(towText(o),$('tMsg'));
+}
+function towText(t){
+  let tx=0,nt=0;const L=['MoTow','3820 Pinemont Dr, Houston, TX 77091','','TOW INVOICE','Ticket #: '+(t.ticket||''),'Date: '+fmtD(t.date),'Bill to: '+(t.billTo||''),'Claim / PO #: '+(t.claim||''),'Vehicle: '+(t.vehicle||''),'VIN: '+(t.vin||''),'Plate: '+(t.plate||''),'Pickup: '+(t.from||''),'Drop: '+(t.to||''),'Loaded miles: '+(t.miles||''),'',padR('Description',44)+padL('Amount',12)+'  Tax','-'.repeat(62)];
+  for(const c of t.charges||[]){const a=Number(c.a)||0;if(c.tx)tx+=a;else nt+=a;L.push(padR(c.d,44)+padL(money(a),12)+'  '+(c.tx?'T':'NT'))}
+  const tax=Math.round(tx*TAX*100)/100;
+  L.push('-'.repeat(62),padR('Subtotal',44)+padL(money(tx+nt),12),padR('Sales tax 8.25% on '+money(tx),44)+padL(money(tax),12),padR('TOTAL DUE',44)+padL(money(tx+nt+tax),12));
+  return L.join('\n');
+}
+$('addT').onclick=()=>editT(null);
+rowOpen('towRows','tows',editT);
+function renderTows(){
+  const list=data.tows.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  $('towRows').innerHTML=list.length?list.map(t=>`<tr class="click" data-id="${esc(t.id)}" tabindex="0"><td>${fmtD(t.date)}</td><td>${esc(t.ticket)}<br><small>${esc(t.driver)}</small></td><td>${esc(t.vehicle)}</td><td>${esc(t.from)} → ${esc(t.to)}</td><td>${esc(t.billTo)}</td><td class="n">${money(towTot(t))}</td><td><span class="pill ${t.status==='Paid'?'':t.status==='Invoiced'?'hot':''}">${esc(t.status)}</span></td></tr>`).join('')
+    :'<tr><td colspan="7" class="empty">No tow tickets yet. Start one with “New tow ticket”.</td></tr>';
+}
+
+/* ---------- claim follow-up ---------- */
+const CSTAT=['Open','Waiting on carrier','Waiting on customer','Supplement sent','Payment pending','Closed'];
+const cFields=[{k:'claim',l:'Claim #',req:1},{k:'carrier',l:'Carrier'},{k:'adjuster',l:'Adjuster'},{k:'phone',l:'Adjuster phone'},{k:'email',l:'Adjuster email'},{k:'vehicleId',l:'Vehicle',opts:null},{k:'lastContact',l:'Last contact',t:'date'},{k:'due',l:'Next follow-up',t:'date'},{k:'status',l:'Status',opts:CSTAT},{k:'action',l:'Next action',wide:1},{k:'log',l:'Call log',t:'area',wide:1}];
+function editC(c){
+  const vs=data.vehicles;const f=cFields.map(x=>x.k==='vehicleId'?{...x,opts:['',...vs.map(v=>vName(v)+(v.stock?' · '+v.stock:''))]}:x);
+  const o=c?{...c}:{id:uid(),status:'Open',due:todayStr()};
+  const cur=vs.find(v=>v.id===o.vehicleId);o.vehicleId=cur?vName(cur)+(cur.stock?' · '+cur.stock:''):'';
+  openDlg(c?'Claim '+(c.claim||''):'Add claim',f,o,n=>{const i=f.find(x=>x.k==='vehicleId').opts.indexOf(n.vehicleId);n.vehicleId=i>0?vs[i-1].id:'';put('claims',n)},c?()=>del('claims',c.id):null,
+    `<div class="acts"><button type="button" id="cTouch">Log a call today</button></div>`);
+  $('cTouch').onclick=()=>{$('f_lastContact').value=todayStr();const l=$('f_log');l.value=(fmtD(todayStr())+' – ')+(l.value?'\n'+l.value:'');l.focus();l.setSelectionRange(fmtD(todayStr()).length+3,fmtD(todayStr()).length+3)};
+}
+$('addC').onclick=()=>editC(null);$('clF').onchange=render;
+rowOpen('clRows','claims',editC);
+function renderClaims(){
+  const all=$('clF').value==='all',t=todayStr();
+  const list=data.claims.filter(c=>all||c.status!=='Closed').sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'));
+  const open=data.claims.filter(c=>c.status!=='Closed');
+  $('clStats').innerHTML=`<span><b>${open.length}</b>open</span><span><b>${open.filter(c=>c.due&&c.due<t).length}</b>overdue</span><span><b>${open.filter(c=>c.due===t).length}</b>due today</span>`;
+  $('clRows').innerHTML=list.length?list.map(c=>{const v=data.vehicles.find(x=>x.id===c.vehicleId);const cls=c.status==='Closed'?'':c.due&&c.due<t?'late':c.due===t?'hot':'';
+    return `<tr class="click" data-id="${esc(c.id)}" tabindex="0"><td><span class="pill ${cls}">${c.due?fmtD(c.due):'—'}</span></td><td><b>${esc(c.claim)}</b></td><td>${esc(c.carrier)}<br><small>${esc(c.adjuster)} ${esc(c.phone)}</small></td><td>${esc(v?vName(v):'')}</td><td>${fmtD(c.lastContact)}</td><td>${esc(c.action)}</td><td>${esc(c.status)}</td></tr>`}).join('')
+    :'<tr><td colspan="7" class="empty">No open claims. Add one with “Add claim”.</td></tr>';
+}
+
+/* ---------- routing ---------- */
+const TABS=['lot','invoice','tows','claims'];
+function route(){const h=location.hash.slice(1);const t=TABS.includes(h)?h:'lot';for(const x of TABS){$('s-'+x).classList.toggle('on',x===t)}document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+t))}
+addEventListener('hashchange',route);
+function render(){renderLot();renderInvSel();renderTows();renderClaims()}
+route();render();renderInv();
+}
+</script>
+</body>
+</html>
